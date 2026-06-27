@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LIKMS 의안 크롤러</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="workspace">
+        <div class="heading">
+          <div>
+            <p class="eyebrow">국회 의안정보시스템</p>
+            <h1>의안 검색 Excel 생성</h1>
+          </div>
+          {% if result %}
+            <a class="download" href="{{ url_for('download', filename=result.filename) }}">Excel 다운로드</a>
+          {% endif %}
+        </div>
+
+        <form class="search-panel" action="{{ url_for('crawl') }}" method="post">
+          <div class="field grow">
+            <label for="keyword">검색어</label>
+            <input id="keyword" name="keyword" type="text" value="{{ form.get('keyword', '') }}" placeholder="예: 노동조합">
+          </div>
+
+          <div class="field">
+            <label for="search_field">검색 대상</label>
+            <select id="search_field" name="search_field">
+              {% set selected_field = form.get('search_field', 'billNm') %}
+              <option value="billNm" {% if selected_field == 'billNm' %}selected{% endif %}>의안명</option>
+              <option value="represent" {% if selected_field == 'represent' %}selected{% endif %}>대표발의자</option>
+              <option value="billNo" {% if selected_field == 'billNo' %}selected{% endif %}>의안번호</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="pages">페이지</label>
+            <input id="pages" name="pages" type="number" min="1" max="30" value="{{ form.get('pages', '5') }}">
+          </div>
+
+          <div class="field">
+            <label for="rows">페이지당</label>
+            <select id="rows" name="rows">
+              {% set selected_rows = form.get('rows', '10') %}
+              {% for count in ['10', '20', '30', '50', '100'] %}
+                <option value="{{ count }}" {% if selected_rows == count %}selected{% endif %}>{{ count }}건</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="from_prop_date">제안일 시작</label>
+            <input id="from_prop_date" name="from_prop_date" type="date" value="{{ form.get('from_prop_date', '') }}">
+          </div>
+
+          <div class="field">
+            <label for="to_prop_date">제안일 종료</label>
+            <input id="to_prop_date" name="to_prop_date" type="date" value="{{ form.get('to_prop_date', '') }}">
+          </div>
+
+          <label class="toggle">
+            <input name="include_summary" type="checkbox" {% if form.get('include_summary', 'on') == 'on' %}checked{% endif %}>
+            <span>팝업 주요내용 포함</span>
+          </label>
+
+          <button class="primary" type="submit">검색 및 Excel 생성</button>
+        </form>
+
+        {% if error %}
+          <div class="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if result %}
+          <section class="result-bar">
+            <div>
+              <strong>{{ "{:,}".format(result.record_count) }}</strong>
+              <span>수집 건수</span>
+            </div>
+            <div>
+              <strong>{{ "{:,}".format(result.total_count) if result.total_count else "-" }}</strong>
+              <span>검색 전체</span>
+            </div>
+            <div>
+              <strong>{{ result.filename }}</strong>
+              <span>파일명</span>
+            </div>
+          </section>
+
+          <section class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>의안번호</th>
+                  <th>의안명</th>
+                  <th>제안자구분</th>
+                  <th>제안일자</th>
+                  <th>심사진행상태</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in result.preview %}
+                  <tr>
+                    <td>{{ row.get('의안번호', '') }}</td>
+                    <td>{{ row.get('의안명', '') }}</td>
+                    <td>{{ row.get('제안자구분', '') }}</td>
+                    <td>{{ row.get('제안일자', '') }}</td>
+                    <td>{{ row.get('심사진행상태', '') }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
